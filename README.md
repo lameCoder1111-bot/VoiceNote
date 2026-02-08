@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🎙️ Voice Recorder & Note Taker
 
 A simple, elegant web application for recording audio and taking notes - all stored locally in your browser.
@@ -155,3 +156,6 @@ If you encounter any issues:
 ---
 
 Enjoy recording and note-taking! 🚀
+=======
+# VoiceNote
+>>>>>>> d4251dd825e939daded1f56965a927e25cd1fd36
