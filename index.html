@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Recorder & Note Taker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎙️ Voice Recorder & Note Taker</h1>
+            <p class="subtitle">Record your thoughts and add notes</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Recording Section -->
+            <section class="recording-section">
+                <div class="recording-card">
+                    <h2>Record Audio</h2>
+                    
+                    <div class="recording-info">
+                        <div class="recording-time" id="recordingTime">00:00</div>
+                        <div class="recording-status" id="recordingStatus">Ready to record</div>
+                    </div>
+
+                    <div class="controls-buttons">
+                        <button id="recordBtn" class="btn btn-primary btn-record">
+                            <span class="btn-icon">●</span> Start Recording
+                        </button>
+                        <button id="stopBtn" class="btn btn-danger" disabled>
+                            <span class="btn-icon">■</span> Stop Recording
+                        </button>
+                        <button id="cancelBtn" class="btn btn-secondary" disabled>Cancel</button>
+                    </div>
+
+                    <div class="recording-preview" id="recordingPreview" style="display: none;">
+                        <div class="preview-controls">
+                            <button id="playBtn" class="btn btn-small btn-info">Play</button>
+                            <button id="saveBtn" class="btn btn-small btn-success">Save Recording</button>
+                            <button id="discardBtn" class="btn btn-small btn-danger">Discard</button>
+                        </div>
+                        <audio id="audioPlayback" controls style="width: 100%; margin-top: 10px;"></audio>
+                    </div>
+                </div>
+
+                <!-- Notes Section -->
+                <div class="notes-card">
+                    <h2>Add Notes</h2>
+                    <div class="transcript-display" id="transcriptDisplay" style="display: none;">
+                        <div class="transcript-label">📝 Live Transcript</div>
+                        <div class="transcript-content" id="transcriptContent"></div>
+                        <div class="transcript-status" id="transcriptStatus">Listening...</div>
+                    </div>
+                    <textarea id="notesInput" placeholder="Add your notes here..." class="notes-input"></textarea>
+                    <div class="notes-info">
+                        <span id="charCount">0 characters</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recordings List Section -->
+            <section class="recordings-section">
+                <h2>Your Recordings & Notes</h2>
+                <div class="recordings-controls">
+                    <input type="text" id="searchInput" placeholder="Search recordings..." class="search-input">
+                    <select id="sortSelect" class="sort-select">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="name">By Title</option>
+                    </select>
+                </div>
+
+                <div class="recordings-list" id="recordingsList">
+                    <div class="empty-state">
+                        <p>No recordings yet. Start by recording your first note!</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
