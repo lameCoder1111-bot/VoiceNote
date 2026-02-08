@@ -13,8 +13,17 @@
 <body>
     <div class="container">
         <header class="header">
-            <h1>🎙️ Voice Recorder & Note Taker</h1>
-            <p class="subtitle">Record your thoughts and add notes</p>
+            <div class="header-content">
+                <div>
+                    <h1>🎙️ Voice Recorder & Note Taker</h1>
+                    <p class="subtitle">Record your thoughts and add notes</p>
+                </div>
+                <div class="header-controls">
+                    <span id="userDisplay" class="user-display">Not signed in</span>
+                    <button id="btnSettings" class="btn btn-small" title="Settings">⚙️ Settings</button>
+                    <button id="btnAdmin" class="btn btn-small" style="display:none" title="Admin">👤 Admin</button>
+                </div>
+            </div>
         </header>
 
         <div class="main-content">
@@ -81,6 +90,88 @@
                     </div>
                 </div>
             </section>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+
+    <!-- Auth overlay & modal (shows before using app) -->
+    <div id="authOverlay" class="auth-overlay" style="display:none">
+        <div class="auth-overlay-inner">
+            <h2>Welcome — please sign in</h2>
+            <div style="margin-top:12px;">
+                <button id="overlaySignIn" class="btn btn-primary">Sign In</button>
+                <button id="overlayRegister" class="btn btn-secondary">Register</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="authModal" class="modal" style="display:none">
+        <div class="modal-content">
+            <h3 id="authTitle">Sign In</h3>
+            <input id="authUsername" placeholder="Username" />
+            <input id="authPassword" type="password" placeholder="Password" />
+            <div style="margin-top:10px; display:flex; gap:8px;">
+                <button id="authSubmit" class="btn btn-primary">Submit</button>
+                <button id="authCancel" class="btn btn-secondary">Cancel</button>
+            </div>
+            <div id="authMessage" style="margin-top:10px;color:#ef4444"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal" style="display:none">
+        <div class="modal-content settings-content">
+            <h3>Settings</h3>
+            
+            <div class="settings-section">
+                <h4>Account</h4>
+                <div class="settings-item">
+                    <label>Username: <span id="settingsUsername">-</span></label>
+                </div>
+                <button id="btnLogout" class="btn btn-danger" style="width:100%; margin-top:8px">Logout</button>
+            </div>
+
+            <div class="settings-section">
+                <h4>Appearance</h4>
+                <div class="settings-item">
+                    <label for="themeToggle">🌙 Dark Mode</label>
+                    <input type="checkbox" id="themeToggle" />
+                </div>
+                <div class="settings-item">
+                    <label for="fontSizeSlider">Font Size</label>
+                    <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                        <input type="range" id="fontSizeSlider" min="12" max="20" value="16" />
+                        <span id="fontSizeValue">16px</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="adminSettings" class="settings-section" style="display:none;">
+                <h4>Admin Panel</h4>
+                <button id="btnAdminPanel" class="btn btn-primary" style="width:100%; margin-top:8px">Open Admin Dashboard</button>
+            </div>
+
+            <button id="btnCloseSettings" class="btn btn-secondary" style="width:100%; margin-top:16px">Close</button>
+        </div>
+    </div>
+
+    <!-- Admin Modal -->
+    <div id="adminModal" class="modal" style="display:none">
+        <div class="modal-content admin-content">
+            <h3>Admin Dashboard</h3>
+            
+            <div class="admin-section">
+                <h4>Users</h4>
+                <div id="adminUsersList"></div>
+            </div>
+
+            <div class="admin-section">
+                <h4>All Recordings</h4>
+                <div id="adminRecordingsList"></div>
+            </div>
+
+            <button id="btnCloseAdmin" class="btn btn-secondary" style="width:100%; margin-top:16px">Close</button>
         </div>
     </div>
 

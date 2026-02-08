@@ -20,6 +20,7 @@ class VoiceRecorderApp {
 
         this.initElements();
         this.initSpeechRecognition();
+        this.initAuth();
         this.attachEventListeners();
         this.loadRecordings();
     }
@@ -531,6 +532,361 @@ ${recording.notes || 'No notes added'}
         link.download = `${recording.title.replace(/[^a-z0-9]/gi, '_')}.txt`;
         link.click();
         URL.revokeObjectURL(url);
+    }
+
+    // --- Authentication (simple client-side) ---
+    initAuth() {
+        // elements
+        this.authOverlay = document.getElementById('authOverlay');
+        this.overlaySignIn = document.getElementById('overlaySignIn');
+        this.overlayRegister = document.getElementById('overlayRegister');
+        this.authModal = document.getElementById('authModal');
+        this.authTitle = document.getElementById('authTitle');
+        this.authUsername = document.getElementById('authUsername');
+        this.authPassword = document.getElementById('authPassword');
+        this.authSubmit = document.getElementById('authSubmit');
+        this.authCancel = document.getElementById('authCancel');
+        this.authMessage = document.getElementById('authMessage');
+
+        // Settings elements
+        this.settingsModal = document.getElementById('settingsModal');
+        this.btnSettings = document.getElementById('btnSettings');
+        this.btnLogout = document.getElementById('btnLogout');
+        this.btnCloseSettings = document.getElementById('btnCloseSettings');
+        this.themeToggle = document.getElementById('themeToggle');
+        this.fontSizeSlider = document.getElementById('fontSizeSlider');
+        this.fontSizeValue = document.getElementById('fontSizeValue');
+        this.settingsUsername = document.getElementById('settingsUsername');
+        this.userDisplay = document.getElementById('userDisplay');
+
+        // Admin elements
+        this.btnAdmin = document.getElementById('btnAdmin');
+        this.btnAdminPanel = document.getElementById('btnAdminPanel');
+        this.adminModal = document.getElementById('adminModal');
+        this.btnCloseAdmin = document.getElementById('btnCloseAdmin');
+        this.adminUsersList = document.getElementById('adminUsersList');
+        this.adminRecordingsList = document.getElementById('adminRecordingsList');
+        this.adminSettings = document.getElementById('adminSettings');
+
+        // Load user settings
+        this.userSettings = this.loadUserSettings();
+
+        this.users = this.loadUsersFromStorage();
+        // ensure admin exists
+        if (!this.users.find(u => u.username === 'admin')) {
+            this.hashPassword('admin').then(hash => {
+                this.users.push({ username: 'admin', passwordHash: hash, isAdmin: true });
+                this.saveUsersToStorage();
+            });
+        }
+
+        this.currentUser = this.loadCurrentUser();
+        this.updateAuthUI();
+        this.applyUserSettings();
+
+        // events
+        if (this.overlaySignIn) this.overlaySignIn.addEventListener('click', () => this.openAuthModal('login'));
+        if (this.overlayRegister) this.overlayRegister.addEventListener('click', () => this.openAuthModal('register'));
+        if (this.authSubmit) this.authSubmit.addEventListener('click', () => this.handleAuthSubmit());
+        if (this.authCancel) this.authCancel.addEventListener('click', () => this.closeAuthModal());
+        
+        // Settings events
+        if (this.btnSettings) this.btnSettings.addEventListener('click', () => this.openSettings());
+        if (this.btnCloseSettings) this.btnCloseSettings.addEventListener('click', () => this.closeSettings());
+        if (this.btnLogout) this.btnLogout.addEventListener('click', () => this.logout());
+        if (this.themeToggle) this.themeToggle.addEventListener('change', (e) => this.toggleTheme(e.target.checked));
+        if (this.fontSizeSlider) this.fontSizeSlider.addEventListener('input', (e) => this.changeFontSize(e.target.value));
+
+        // Admin events
+        if (this.btnAdmin) this.btnAdmin.addEventListener('click', () => this.openAdminPanel());
+        if (this.btnAdminPanel) this.btnAdminPanel.addEventListener('click', () => this.openAdminPanel());
+        if (this.btnCloseAdmin) this.btnCloseAdmin.addEventListener('click', () => this.closeAdminPanel());
+    }
+
+    // Settings Management
+    loadUserSettings() {
+        const raw = localStorage.getItem('voiceUserSettings');
+        return raw ? JSON.parse(raw) : { darkMode: false, fontSize: 16 };
+    }
+
+    saveUserSettings() {
+        localStorage.setItem('voiceUserSettings', JSON.stringify(this.userSettings));
+    }
+
+    applyUserSettings() {
+        if (this.userSettings.darkMode) {
+            document.body.classList.add('dark-mode');
+            if (this.themeToggle) this.themeToggle.checked = true;
+        } else {
+            document.body.classList.remove('dark-mode');
+            if (this.themeToggle) this.themeToggle.checked = false;
+        }
+        document.documentElement.style.fontSize = this.userSettings.fontSize + 'px';
+        if (this.fontSizeSlider) this.fontSizeSlider.value = this.userSettings.fontSize;
+        if (this.fontSizeValue) this.fontSizeValue.textContent = this.userSettings.fontSize + 'px';
+    }
+
+    toggleTheme(isDarkMode) {
+        this.userSettings.darkMode = isDarkMode;
+        this.saveUserSettings();
+        this.applyUserSettings();
+    }
+
+    changeFontSize(size) {
+        this.userSettings.fontSize = parseInt(size);
+        this.saveUserSettings();
+        this.applyUserSettings();
+    }
+
+    openSettings() {
+        if (this.settingsModal) {
+            this.settingsModal.style.display = 'flex';
+            if (this.settingsUsername && this.currentUser) {
+                this.settingsUsername.textContent = this.currentUser.username;
+            }
+            if (this.adminSettings && this.currentUser && this.currentUser.isAdmin) {
+                this.adminSettings.style.display = 'block';
+            }
+        }
+    }
+
+    closeSettings() {
+        if (this.settingsModal) this.settingsModal.style.display = 'none';
+    }
+
+    logout() {
+        this.currentUser = null;
+        this.saveCurrentUser();
+        this.updateAuthUI();
+        this.closeSettings();
+        this.loadRecordings();
+    }
+
+    openAdminPanel() {
+        if (!this.currentUser || !this.currentUser.isAdmin) return;
+        this.populateAdminUsers();
+        this.populateAdminRecordings();
+        if (this.adminModal) this.adminModal.style.display = 'flex';
+        if (this.settingsModal) this.settingsModal.style.display = 'none';
+    }
+
+    closeAdminPanel() {
+        if (this.adminModal) this.adminModal.style.display = 'none';
+    }
+
+    populateAdminUsers() {
+        if (!this.adminUsersList) return;
+        this.adminUsersList.innerHTML = '';
+        this.users.forEach(u => {
+            const div = document.createElement('div');
+            div.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid #e0e0e0;';
+            const label = document.createElement('div');
+            label.textContent = `${u.username} ${u.isAdmin ? '(admin)' : ''}`;
+            div.appendChild(label);
+            
+            if (u.username !== this.currentUser.username) {
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn btn-small btn-delete';
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.addEventListener('click', () => {
+                    if (confirm(`Delete user ${u.username} and their recordings?`)) {
+                        this.deleteUser(u.username);
+                    }
+                });
+                div.appendChild(deleteBtn);
+            }
+            this.adminUsersList.appendChild(div);
+        });
+    }
+
+    populateAdminRecordings() {
+        if (!this.adminRecordingsList) return;
+        this.adminRecordingsList.innerHTML = '';
+        const allRecs = this.getAllRecordings();
+        if (!allRecs.length) {
+            this.adminRecordingsList.innerHTML = '<p style="color:#999;">No recordings</p>';
+            return;
+        }
+        allRecs.forEach(r => {
+            const div = document.createElement('div');
+            div.style.cssText = 'padding:8px; border-bottom:1px solid #e0e0e0;';
+            div.innerHTML = `<strong>${r.title}</strong> by ${r.owner || 'unknown'}<br/><small>${r.date}</small>`;
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'btn btn-small btn-delete';
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.addEventListener('click', () => {
+                if (confirm('Delete this recording?')) {
+                    this.adminDeleteRecording(r);
+                }
+            });
+            div.appendChild(deleteBtn);
+            this.adminRecordingsList.appendChild(div);
+        });
+    }
+
+    deleteUser(username) {
+        this.users = this.users.filter(u => u.username !== username);
+        this.saveUsersToStorage();
+        localStorage.removeItem(`voiceRecordings_${username}`);
+        this.populateAdminUsers();
+        this.populateAdminRecordings();
+    }
+
+    getAllRecordings() {
+        const all = [];
+        this.users.forEach(u => {
+            const raw = localStorage.getItem(`voiceRecordings_${u.username}`);
+            if (raw) {
+                try {
+                    const arr = JSON.parse(raw);
+                    arr.forEach(r => all.push({ ...r, owner: u.username }));
+                } catch (e) {}
+            }
+        });
+        return all.sort((a, b) => b.id - a.id);
+    }
+
+    adminDeleteRecording(rec) {
+        const raw = localStorage.getItem(`voiceRecordings_${rec.owner}`);
+        if (raw) {
+            let arr = JSON.parse(raw);
+            arr = arr.filter(r => r.id !== rec.id);
+            localStorage.setItem(`voiceRecordings_${rec.owner}`, JSON.stringify(arr));
+        }
+        this.populateAdminRecordings();
+        this.loadRecordings();
+    }
+
+    loadUsersFromStorage() {
+        const raw = localStorage.getItem('voiceUsers');
+        return raw ? JSON.parse(raw) : [];
+    }
+
+    saveUsersToStorage() {
+        localStorage.setItem('voiceUsers', JSON.stringify(this.users));
+    }
+
+    loadCurrentUser() {
+        const raw = sessionStorage.getItem('voiceCurrentUser');
+        return raw ? JSON.parse(raw) : null;
+    }
+
+    saveCurrentUser() {
+        if (this.currentUser) sessionStorage.setItem('voiceCurrentUser', JSON.stringify(this.currentUser));
+        else sessionStorage.removeItem('voiceCurrentUser');
+    }
+
+    openAuthModal(mode) {
+        this.authMode = mode;
+        this.authTitle.textContent = mode === 'login' ? 'Sign In' : 'Register';
+        if (this.authUsername) this.authUsername.value = '';
+        if (this.authPassword) this.authPassword.value = '';
+        if (this.authMessage) this.authMessage.textContent = '';
+        if (this.authModal) this.authModal.style.display = 'flex';
+        if (this.authOverlay) this.authOverlay.style.display = 'none';
+    }
+
+    closeAuthModal() {
+        if (this.authModal) this.authModal.style.display = 'none';
+        if (!this.currentUser && this.authOverlay) this.authOverlay.style.display = 'flex';
+    }
+
+    async handleAuthSubmit() {
+        const username = (this.authUsername?.value || '').trim();
+        const password = (this.authPassword?.value || '').trim();
+        if (!username || !password) {
+            if (this.authMessage) this.authMessage.textContent = 'Enter username and password.';
+            return;
+        }
+
+        if (this.authMode === 'register') {
+            if (this.users.find(u => u.username === username)) {
+                if (this.authMessage) this.authMessage.textContent = 'Username already exists.';
+                return;
+            }
+            const hash = await this.hashPassword(password);
+            this.users.push({ username, passwordHash: hash, isAdmin: false });
+            this.saveUsersToStorage();
+            this.currentUser = { username, isAdmin: false };
+            this.saveCurrentUser();
+            this.updateAuthUI();
+            this.closeAuthModal();
+            this.loadRecordings();
+            return;
+        }
+
+        // login
+        const user = this.users.find(u => u.username === username);
+        if (!user) {
+            if (this.authMessage) this.authMessage.textContent = 'User not found.';
+            return;
+        }
+        const hash = await this.hashPassword(password);
+        if (hash !== user.passwordHash) {
+            if (this.authMessage) this.authMessage.textContent = 'Incorrect password.';
+            return;
+        }
+        this.currentUser = { username: user.username, isAdmin: !!user.isAdmin };
+        this.saveCurrentUser();
+        this.updateAuthUI();
+        this.closeAuthModal();
+        this.loadRecordings();
+    }
+
+    // Storage helpers
+    loadUsersFromStorage() {
+        const raw = localStorage.getItem('voiceUsers');
+        return raw ? JSON.parse(raw) : [];
+    }
+
+    saveUsersToStorage() {
+        localStorage.setItem('voiceUsers', JSON.stringify(this.users));
+    }
+
+    loadCurrentUser() {
+        const raw = sessionStorage.getItem('voiceCurrentUser');
+        return raw ? JSON.parse(raw) : null;
+    }
+
+    saveCurrentUser() {
+        if (this.currentUser) {
+            sessionStorage.setItem('voiceCurrentUser', JSON.stringify(this.currentUser));
+        } else {
+            sessionStorage.removeItem('voiceCurrentUser');
+        }
+    }
+
+    async hashPassword(password) {
+        const enc = new TextEncoder();
+        const data = enc.encode(password);
+        const hashBuf = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuf));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    updateAuthUI() {
+        // when signed out, show overlay and disable controls
+        if (!this.currentUser) {
+            if (this.authOverlay) this.authOverlay.style.display = 'flex';
+            if (this.recordBtn) this.recordBtn.disabled = true;
+            if (this.stopBtn) this.stopBtn.disabled = true;
+            if (this.saveBtn) this.saveBtn.disabled = true;
+            if (this.cancelBtn) this.cancelBtn.disabled = true;
+            if (this.btnSettings) this.btnSettings.style.display = 'none';
+            if (this.btnAdmin) this.btnAdmin.style.display = 'none';
+            if (this.userDisplay) this.userDisplay.textContent = '';
+        } else {
+            if (this.authOverlay) this.authOverlay.style.display = 'none';
+            if (this.recordBtn) this.recordBtn.disabled = false;
+            if (this.stopBtn) this.stopBtn.disabled = true;
+            if (this.saveBtn) this.saveBtn.disabled = false;
+            if (this.cancelBtn) this.cancelBtn.disabled = true;
+            if (this.btnSettings) this.btnSettings.style.display = 'block';
+            if (this.userDisplay) this.userDisplay.textContent = `Welcome, ${this.currentUser.username}`;
+            if (this.btnAdmin) {
+                this.btnAdmin.style.display = (this.currentUser.isAdmin) ? 'block' : 'none';
+            }
+        }
     }
 }
 
