@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 🎙️ Voice Recorder & Note Taker
 
 A simple, elegant web application for recording audio and taking notes - all stored locally in your browser.
@@ -9,6 +8,7 @@ A simple, elegant web application for recording audio and taking notes - all sto
 - 🎙️ **Audio Recording** - Record high-quality audio directly from your microphone
 - 📝 **Real-Time Transcription** - Automatically transcribe your speech to text as you speak
 - 📓 **Note Taking** - Add or edit text notes alongside each recording
+- 💾 **Export Recordings** - Save notes as PDF, Word, or Text files
 - 🔍 **Search** - Find recordings by title or notes content
 - 🔀 **Sorting** - Sort by newest, oldest, or alphabetical order
 - ⏱️ **Timer** - Real-time recording duration display
@@ -35,6 +35,10 @@ A simple, elegant web application for recording audio and taking notes - all sto
 
 ### Managing Recordings
 - **Edit** - Click the Edit button to modify notes for any recording
+- **Export** - Save your recording notes in multiple formats:
+  - 📄 **PDF** - Professional format for sharing and printing
+  - 📋 **Word** - Editable .doc format for Microsoft Office
+  - 📃 **Text** - Plain text format for universal compatibility
 - **Delete** - Click the Delete button to remove a recording
 - **Search** - Type in the search box to find recordings by title or notes
 - **Sort** - Use the dropdown to sort recordings (Newest, Oldest, or by Title)
@@ -42,6 +46,26 @@ A simple, elegant web application for recording audio and taking notes - all sto
 ### Playback
 - Press the play button on any recording to listen back
 - Use standard audio controls to pause, seek, or adjust volume
+
+### Exporting Recordings
+Click the **Export** button on any recording to save your notes in your preferred format:
+1. **PDF Export** - Great for printing and professional sharing
+   - Includes title, date, duration, and all notes
+   - Maintains formatting and is easy to read
+2. **Word Export** - Editable format for further editing
+   - Can be opened in Microsoft Word, Google Docs, or other readers
+   - Formatted as a clean table for easy reading
+3. **Text Export** - Simple plain text format
+   - Can be opened in any text editor
+   - Perfect for quick sharing or backup
+
+### Saving to Cloud
+After exporting, you can easily upload to cloud storage:
+- **Google Drive** - Drag & drop the file into your Drive
+- **OneDrive** - Upload to OneDrive for easy access across devices
+- **Dropbox** - Upload to keep files in sync
+- **iCloud** - Use iCloud Drive for Apple devices
+- **Any cloud service** - Most support file uploads
 
 ## Technical Details
 

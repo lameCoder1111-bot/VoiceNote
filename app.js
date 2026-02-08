@@ -358,7 +358,15 @@ class VoiceRecorderApp {
                 ` : '<div class="recording-notes"><div class="recording-notes-empty">No notes added</div></div>'}
                 <div class="recording-actions">
                     <button class="btn btn-small btn-edit" onclick="app.editRecording(${recording.id})">Edit</button>
+                    <button class="btn btn-small btn-export" onclick="app.showExportOptions(${recording.id})">Export</button>
                     <button class="btn btn-small btn-delete" onclick="app.deleteRecording(${recording.id})">Delete</button>
+                </div>
+                <div class="export-options" id="export-${recording.id}" style="display: none; margin-top: 10px; padding: 10px; background: #f9fafb; border-radius: 8px;">
+                    <div class="export-buttons">
+                        <button class="btn btn-tiny btn-export-pdf" onclick="app.exportToPDF(${recording.id})">📄 PDF</button>
+                        <button class="btn btn-tiny btn-export-word" onclick="app.exportToWord(${recording.id})">📋 Word</button>
+                        <button class="btn btn-tiny btn-export-txt" onclick="app.exportToText(${recording.id})">📃 Text</button>
+                    </div>
                 </div>
             </div>
         `).join('');
@@ -418,6 +426,111 @@ class VoiceRecorderApp {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    showExportOptions(id) {
+        const exportDiv = document.getElementById(`export-${id}`);
+        if (exportDiv) {
+            exportDiv.style.display = exportDiv.style.display === 'none' ? 'block' : 'none';
+        }
+    }
+
+    exportToPDF(id) {
+        const recording = this.recordings.find(r => r.id === id);
+        if (!recording) return;
+
+        const element = document.createElement('div');
+        element.style.padding = '20px';
+        element.innerHTML = `
+            <h2>${this.escapeHtml(recording.title)}</h2>
+            <p><strong>Date:</strong> ${recording.date}</p>
+            <p><strong>Duration:</strong> ${recording.duration}</p>
+            <hr>
+            <h3>Notes:</h3>
+            <p>${this.escapeHtml(recording.notes || 'No notes added')}</p>
+        `;
+
+        const opt = {
+            margin: 10,
+            filename: `${recording.title.replace(/[^a-z0-9]/gi, '_')}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+        };
+
+        html2pdf().set(opt).from(element).save();
+    }
+
+    exportToWord(id) {
+        const recording = this.recordings.find(r => r.id === id);
+        if (!recording) return;
+
+        // Create a simple HTML table format that can be opened in Word
+        const html = `
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                    body { font-family: Calibri, Arial; margin: 20px; }
+                    h2 { color: #333; }
+                    table { border-collapse: collapse; width: 100%; }
+                    td { border: 1px solid #ddd; padding: 8px; }
+                    th { background-color: #667eea; color: white; padding: 8px; }
+                </style>
+            </head>
+            <body>
+                <h2>${this.escapeHtml(recording.title)}</h2>
+                <table>
+                    <tr>
+                        <th>Property</th>
+                        <th>Value</th>
+                    </tr>
+                    <tr>
+                        <td>Date</td>
+                        <td>${recording.date}</td>
+                    </tr>
+                    <tr>
+                        <td>Duration</td>
+                        <td>${recording.duration}</td>
+                    </tr>
+                    <tr>
+                        <td>Notes</td>
+                        <td>${this.escapeHtml(recording.notes || 'No notes added')}</td>
+                    </tr>
+                </table>
+            </body>
+            </html>
+        `;
+
+        const blob = new Blob([html], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${recording.title.replace(/[^a-z0-9]/gi, '_')}.doc`;
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+
+    exportToText(id) {
+        const recording = this.recordings.find(r => r.id === id);
+        if (!recording) return;
+
+        const text = `
+RECORDING: ${recording.title}
+Date: ${recording.date}
+Duration: ${recording.duration}
+
+NOTES:
+${recording.notes || 'No notes added'}
+        `.trim();
+
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${recording.title.replace(/[^a-z0-9]/gi, '_')}.txt`;
+        link.click();
+        URL.revokeObjectURL(url);
     }
 }
 

@@ -211,6 +211,45 @@ body {
     min-height: 40px;
 }
 
+.btn-tiny {
+    flex: 1;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    min-height: 36px;
+}
+
+.btn-export {
+    background: #8b5cf6;
+}
+
+.btn-export:hover:not(:disabled) {
+    background: #7c3aed;
+}
+
+.btn-export-pdf {
+    background: #ef4444;
+}
+
+.btn-export-pdf:hover:not(:disabled) {
+    background: #dc2626;
+}
+
+.btn-export-word {
+    background: #3b82f6;
+}
+
+.btn-export-word:hover:not(:disabled) {
+    background: #2563eb;
+}
+
+.btn-export-txt {
+    background: #6b7280;
+}
+
+.btn-export-txt:hover:not(:disabled) {
+    background: #4b5563;
+}
+
 .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -440,6 +479,19 @@ body {
     flex: 1;
     padding: 8px;
     font-size: 0.8rem;
+}
+
+.export-options {
+    animation: slideDown 0.3s ease-out;
+}
+
+.export-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.export-buttons .btn-tiny {
+    flex: 1;
 }
 
 .empty-state {
