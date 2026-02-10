@@ -544,9 +544,18 @@ ${recording.notes || 'No notes added'}
         this.authTitle = document.getElementById('authTitle');
         this.authUsername = document.getElementById('authUsername');
         this.authPassword = document.getElementById('authPassword');
+        this.authEmail = document.getElementById('authEmail');
         this.authSubmit = document.getElementById('authSubmit');
         this.authCancel = document.getElementById('authCancel');
         this.authMessage = document.getElementById('authMessage');
+
+        // OTP modal elements
+        this.otpModal = document.getElementById('otpModal');
+        this.otpCode = document.getElementById('otpCode');
+        this.otpVerify = document.getElementById('otpVerify');
+        this.otpResend = document.getElementById('otpResend');
+        this.otpCancel = document.getElementById('otpCancel');
+        this.otpMessage = document.getElementById('otpMessage');
 
         // Settings elements
         this.settingsModal = document.getElementById('settingsModal');
@@ -558,6 +567,7 @@ ${recording.notes || 'No notes added'}
         this.fontSizeValue = document.getElementById('fontSizeValue');
         this.settingsUsername = document.getElementById('settingsUsername');
         this.userDisplay = document.getElementById('userDisplay');
+        this.dbStatus = document.getElementById('dbStatus');
 
         // Admin elements
         this.btnAdmin = document.getElementById('btnAdmin');
@@ -589,6 +599,10 @@ ${recording.notes || 'No notes added'}
         if (this.overlayRegister) this.overlayRegister.addEventListener('click', () => this.openAuthModal('register'));
         if (this.authSubmit) this.authSubmit.addEventListener('click', () => this.handleAuthSubmit());
         if (this.authCancel) this.authCancel.addEventListener('click', () => this.closeAuthModal());
+
+        if (this.otpVerify) this.otpVerify.addEventListener('click', () => this.handleOtpVerify());
+        if (this.otpResend) this.otpResend.addEventListener('click', () => this.handleOtpResend());
+        if (this.otpCancel) this.otpCancel.addEventListener('click', () => this.closeOtpModal());
         
         // Settings events
         if (this.btnSettings) this.btnSettings.addEventListener('click', () => this.openSettings());
@@ -601,6 +615,9 @@ ${recording.notes || 'No notes added'}
         if (this.btnAdmin) this.btnAdmin.addEventListener('click', () => this.openAdminPanel());
         if (this.btnAdminPanel) this.btnAdminPanel.addEventListener('click', () => this.openAdminPanel());
         if (this.btnCloseAdmin) this.btnCloseAdmin.addEventListener('click', () => this.closeAdminPanel());
+
+        this.checkDbHealth();
+        setInterval(() => this.checkDbHealth(), 30000);
     }
 
     // Settings Management
@@ -781,6 +798,10 @@ ${recording.notes || 'No notes added'}
         this.authTitle.textContent = mode === 'login' ? 'Sign In' : 'Register';
         if (this.authUsername) this.authUsername.value = '';
         if (this.authPassword) this.authPassword.value = '';
+        if (this.authEmail) {
+            this.authEmail.value = '';
+            this.authEmail.style.display = mode === 'register' ? 'block' : 'none';
+        }
         if (this.authMessage) this.authMessage.textContent = '';
         if (this.authModal) this.authModal.style.display = 'flex';
         if (this.authOverlay) this.authOverlay.style.display = 'none';
@@ -791,15 +812,116 @@ ${recording.notes || 'No notes added'}
         if (!this.currentUser && this.authOverlay) this.authOverlay.style.display = 'flex';
     }
 
+    openOtpModal(username) {
+        this.pendingVerificationUser = username;
+        if (this.otpCode) this.otpCode.value = '';
+        if (this.otpMessage) this.otpMessage.textContent = '';
+        if (this.otpModal) this.otpModal.style.display = 'flex';
+    }
+
+    closeOtpModal() {
+        if (this.otpModal) this.otpModal.style.display = 'none';
+        if (!this.currentUser && this.authOverlay) this.authOverlay.style.display = 'flex';
+    }
+
+    async handleOtpVerify() {
+        const otpCode = (this.otpCode?.value || '').trim();
+        const username = this.pendingVerificationUser;
+        if (!username || !otpCode) {
+            if (this.otpMessage) this.otpMessage.textContent = 'Enter the 6-digit code.';
+            return;
+        }
+
+        try {
+            const resp = await fetch('/verify-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, otp_code: otpCode })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok) {
+                if (this.otpMessage) this.otpMessage.textContent = 'Verified. You can now sign in.';
+                this.closeOtpModal();
+                this.openAuthModal('login');
+                return;
+            }
+            if (this.otpMessage) this.otpMessage.textContent = data.error || 'Verification failed.';
+        } catch (e) {
+            if (this.otpMessage) this.otpMessage.textContent = 'Verification failed. Try again.';
+        }
+    }
+
+    async handleOtpResend() {
+        const username = this.pendingVerificationUser;
+        if (!username) return;
+        if (this.otpMessage) this.otpMessage.textContent = 'Resending...';
+
+        try {
+            const resp = await fetch('/resend-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok) {
+                if (this.otpMessage) this.otpMessage.textContent = data.message || 'OTP resent.';
+                return;
+            }
+            if (this.otpMessage) this.otpMessage.textContent = data.error || 'Resend failed.';
+        } catch (e) {
+            if (this.otpMessage) this.otpMessage.textContent = 'Resend failed. Try again.';
+        }
+    }
+
+    async checkDbHealth() {
+        if (!this.dbStatus) return;
+        try {
+            const resp = await fetch('/health');
+            if (!resp.ok) throw new Error('health failed');
+            this.dbStatus.textContent = 'DB: connected';
+            this.dbStatus.classList.remove('status-bad', 'status-unknown');
+            this.dbStatus.classList.add('status-ok');
+        } catch (e) {
+            this.dbStatus.textContent = 'DB: disconnected';
+            this.dbStatus.classList.remove('status-ok', 'status-unknown');
+            this.dbStatus.classList.add('status-bad');
+        }
+    }
+
     async handleAuthSubmit() {
         const username = (this.authUsername?.value || '').trim();
         const password = (this.authPassword?.value || '').trim();
+        const email = (this.authEmail?.value || '').trim();
         if (!username || !password) {
             if (this.authMessage) this.authMessage.textContent = 'Enter username and password.';
             return;
         }
 
         if (this.authMode === 'register') {
+            // try server-side registration first
+            try {
+                const resp = await fetch('/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, email })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (resp.ok) {
+                    if (this.authMessage) this.authMessage.textContent = data.message || 'Registered. Check email to verify.';
+                    this.closeAuthModal();
+                    this.openOtpModal(username);
+                    return;
+                } else {
+                    if (data && data.error) {
+                        if (this.authMessage) this.authMessage.textContent = data.error;
+                        return;
+                    }
+                }
+            } catch (e) {
+                // server unreachable — fall back to client-side registration
+            }
+
+            // Fallback: client-side local registration (existing behavior)
             if (this.users.find(u => u.username === username)) {
                 if (this.authMessage) this.authMessage.textContent = 'Username already exists.';
                 return;
@@ -815,14 +937,41 @@ ${recording.notes || 'No notes added'}
             return;
         }
 
-        // login
+        // try server-side login first
+        try {
+            const resp = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data && data.ok) {
+                this.currentUser = { username: data.user.username, isAdmin: !!data.user.isAdmin };
+                // save token for API calls
+                if (data.token) sessionStorage.setItem('voiceAuthToken', data.token);
+                this.saveCurrentUser();
+                this.updateAuthUI();
+                this.closeAuthModal();
+                this.loadRecordings();
+                return;
+            } else {
+                if (data && data.error) {
+                    if (this.authMessage) this.authMessage.textContent = data.error;
+                    return;
+                }
+            }
+        } catch (e) {
+            // server unreachable — fall back to client-side login
+        }
+
+        // Fallback: client-side login
         const user = this.users.find(u => u.username === username);
         if (!user) {
             if (this.authMessage) this.authMessage.textContent = 'User not found.';
             return;
         }
-        const hash = await this.hashPassword(password);
-        if (hash !== user.passwordHash) {
+        const hash2 = await this.hashPassword(password);
+        if (hash2 !== user.passwordHash) {
             if (this.authMessage) this.authMessage.textContent = 'Incorrect password.';
             return;
         }

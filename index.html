@@ -20,6 +20,7 @@
                 </div>
                 <div class="header-controls">
                     <span id="userDisplay" class="user-display">Not signed in</span>
+                    <span id="dbStatus" class="status-pill status-unknown">DB: unknown</span>
                     <button id="btnSettings" class="btn btn-small" title="Settings">⚙️ Settings</button>
                     <button id="btnAdmin" class="btn btn-small" style="display:none" title="Admin">👤 Admin</button>
                 </div>
@@ -111,11 +112,26 @@
             <h3 id="authTitle">Sign In</h3>
             <input id="authUsername" placeholder="Username" />
             <input id="authPassword" type="password" placeholder="Password" />
+            <input id="authEmail" type="email" placeholder="Email (for verification)" style="display:none" />
             <div style="margin-top:10px; display:flex; gap:8px;">
                 <button id="authSubmit" class="btn btn-primary">Submit</button>
                 <button id="authCancel" class="btn btn-secondary">Cancel</button>
             </div>
             <div id="authMessage" style="margin-top:10px;color:#ef4444"></div>
+        </div>
+    </div>
+
+    <div id="otpModal" class="modal" style="display:none">
+        <div class="modal-content">
+            <h3>Email Verification</h3>
+            <p style="margin-top:4px; color:#6b7280;">Enter the 6-digit code sent to your email.</p>
+            <input id="otpCode" placeholder="6-digit code" inputmode="numeric" maxlength="6" />
+            <div style="margin-top:10px; display:flex; gap:8px;">
+                <button id="otpVerify" class="btn btn-primary">Verify</button>
+                <button id="otpResend" class="btn btn-secondary">Resend</button>
+                <button id="otpCancel" class="btn btn-secondary">Cancel</button>
+            </div>
+            <div id="otpMessage" style="margin-top:10px;color:#ef4444"></div>
         </div>
     </div>
 
